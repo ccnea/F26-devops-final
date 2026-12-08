@@ -1,0 +1,44 @@
+
+---
+- name: Deploy URL Shortener
+  hosts: webservers
+  become: yes
+
+  tasks:
+
+    - name: Install required packages
+      apt:
+        name:
+          - docker.io
+          - git
+        state: present
+        update_cache: yes
+
+    - name: Start Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Clone application repository
+      git:
+        repo: https://github.com/ccnea/F26-devops-final/blob/master/server.js
+        dest: /opt/url-shortener
+        update: yes
+
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: url-shortener
+        source: build
+        build:
+          path: /opt/url-shortener
+        force_source: yes
+
+    - name: Run URL Shortener container
+      community.docker.docker_container:
+        name: url-shortener
+        image: url-shortener
+        state: started
+        restart_policy: always
+        ports:
+          - "3000:3000"
